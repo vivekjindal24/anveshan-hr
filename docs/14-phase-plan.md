@@ -234,17 +234,17 @@ Previously verified locally (recorded 2026-11-26):
 - `docker compose config --quiet` passes.
 - Restore drill passed: `pg_dump`/`pg_restore` into isolated `hrms_restore_drill` matched source counts (employees 3, users 1, tenants 1, Flyway history 2) and restored 27 RLS policies.
 
-Additional checks completed locally on 2026-12-02:
+Additional checks completed on 2026-12-02:
 
 - The Keycloak MFA bootstrap runs idempotently and binds the custom browser flow. Temporary ordinary and privileged users were tested without TOTP; ordinary login succeeded and privileged login required enrollment. After enrollment, both users were prompted for OTP and completed login without a second OTP prompt. Test users were removed.
 - `./mvnw -B verify` passed all 19 tests with Docker-backed integration tests. Frontend typecheck, production build, all six automated accessibility checks, and `npm audit --audit-level=high` passed.
 - An isolated clean-volume Compose stack built and started; app health and API authentication were checked in one run. A complete smoke test including scanner and email delivery did not finish: a later attempt was interrupted and running both stacks exhausted the local Docker VM's resources. The isolated test containers and volumes were removed without removing the existing stack's volumes.
+- CI run [46970564567](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46970564567) passed backend/frontend checks, Dependency-Check, secret scanning, Compose configuration, and the clean-volume startup, OIDC, ClamAV test-signature, and worker-to-Mailpit delivery checks. Trivy passed for every scanned image except Keycloak 26.8.2: it reports CVE-2026-119373, CVE-2026-119379, and CVE-2026-119586 in `sqlite-libs` 3.34.1-11.el9_8 (fixed version 3.34.1-12.el9_9), and CVE-2026-102554 in Guava 33.6.0-jre (Trivy lists 33.7.2-android as fixed). The latest stable upstream release is still 26.8.2; no exception has been approved.
 
 Open before Phase 0 sign-off:
 
-- OWASP Dependency-Check, Trivy repository secret scanning, and Trivy vulnerability scans are configured in CI. Trivy covers each Compose image; successful reports are not yet available. Configure the `NVD_API_KEY` GitHub Actions secret and obtain successful dependency/container/secret scan results before sign-off.
+- The Keycloak 26.8.2 Trivy scan still fails on the findings listed above. Obtain an upstream-fixed image or an explicitly approved, documented risk exception before sign-off; do not suppress the findings without approval.
 - Interim Restic automation is implemented: scripts stage custom-format dumps of both databases, include document storage and non-secret deployment configuration, and systemd timers schedule backups and repository checks. It is not production-verified: offsite credentials/repository are provisioned out of band, no scheduled backup or isolated restore has been run, and Restic snapshots do not provide the target pgBackRest/WAL point-in-time recovery. The backup restore drill gate remains open.
-- CI includes a clean-volume Compose startup smoke test, but it has not yet passed end to end. Obtain a successful run on a clean machine or CI runner. Local `bash -n` and `docker compose config --quiet` pass.
 
 
 ## Phase 1 Gate Evidence
@@ -262,19 +262,17 @@ Previously verified locally (recorded 2026-11-27):
 - Document flow uses encrypted local storage, signed download tokens, public verification tokens, BCrypt OTP for e-sign, PDF signature certificate pages, and audit/outbox records.
 - Permissions are enforced through `@permissions` for org, employee, offer, onboarding, document, and e-sign operations.
 
-Additional checks completed locally on 2026-12-02:
+Additional checks completed on 2026-12-02:
 
 - `ClamAvDocumentScannerTest` passes (3 tests): clean file framing, malware rejection, and fail-closed scanner outage.
 - Frontend production build passes; axe WCAG 2.1/2.2 AA checks pass for Offers, Onboarding, Employee Profile, Documents, and public Signing.
 - Keyboard smoke test passes for the Documents skip-to-content link.
-- CI now includes a ClamAV test-signature detection check and an outbox-worker-to-Mailpit SMTP delivery check.
+- CI run [46970564567](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46970564567) passed the clean-volume deployment, ClamAV test-signature detection, and outbox-worker-to-Mailpit SMTP delivery checks.
 - The running ClamAV service detected the EICAR-compatible test signature locally.
 
 Open before Phase 1 sign-off:
 
-- The CI clean-volume workflow, including the scanner and SMTP checks together, has not yet passed.
-- Automated accessibility checks pass locally; a manual screen-reader audit remains open, and the CI run has not yet produced a report.
-- The Mailpit check is configured to insert a test outbox email and verify worker delivery, but has not yet completed successfully.
+- Automated accessibility checks pass locally; a manual screen-reader audit remains open.
 - The existing local app and worker containers are older builds and their database is at Flyway version 2. Phase 1's version 3 migration and application image have been tested in isolation but are not yet deployed to that existing stack; back up the existing database before upgrading it.
 - Production object storage and external e-sign provider integration remain out of scope for this phase.
 
@@ -282,8 +280,8 @@ Open before Phase 1 sign-off:
 
 | Phase | Status |
 | --- | --- |
-| 0 | In progress - MFA and backend tests pass; successful security scans, complete clean-volume smoke, and verified production backup/restore evidence remain open |
-| 1 | In progress - core workflows and local axe checks pass; ClamAV/Mailpit runtime evidence, manual screen-reader review, and Phase 0 gate remain open |
+| 0 | In progress - clean-volume CI and most security scans pass; Keycloak image findings and production backup/restore evidence remain open |
+| 1 | In progress - core workflows, clean-volume ClamAV/Mailpit checks, and local axe checks pass; manual screen-reader review and the Phase 0 gate remain open |
 | 2-8 | Not started |
 
 Update this table as work progresses.
