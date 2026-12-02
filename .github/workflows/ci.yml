@@ -198,13 +198,18 @@ jobs:
       - name: Verify clean deployment
         run: |
           set -euo pipefail
+          health_ready=0
           for attempt in $(seq 1 60); do
-            if curl -fsS http://localhost/actuator/health >/dev/null; then
+            if curl -fsS http://localhost/actuator/health | jq -e '.status == "UP"' >/dev/null; then
+              health_ready=1
               break
             fi
             sleep 5
           done
-          curl -fsS http://localhost/actuator/health >/dev/null
+          if [ "$health_ready" -ne 1 ]; then
+            echo "HRMS health endpoint did not report UP within 5 minutes." >&2
+            exit 1
+          fi
           curl -fsS "http://localhost:${KEYCLOAK_PORT:-8081}/realms/${KEYCLOAK_REALM:-hrms}/.well-known/openid-configuration" >/dev/null
           status=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost/api/employees)
           test "$status" = "401"
