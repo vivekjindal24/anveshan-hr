@@ -239,7 +239,7 @@ Additional checks completed on 2026-12-02:
 - The Keycloak MFA bootstrap runs idempotently and binds the custom browser flow. Temporary ordinary and privileged users were tested without TOTP; ordinary login succeeded and privileged login required enrollment. After enrollment, both users were prompted for OTP and completed login without a second OTP prompt. Test users were removed.
 - `./mvnw -B verify` passed all 19 tests with Docker-backed integration tests. Frontend typecheck, production build, all six automated accessibility checks, and `npm audit --audit-level=high` passed.
 - An isolated clean-volume Compose stack built and started; app health and API authentication were checked in one run. A complete smoke test including scanner and email delivery did not finish: a later attempt was interrupted and running both stacks exhausted the local Docker VM's resources. The isolated test containers and volumes were removed without removing the existing stack's volumes.
-- CI run [46970564567](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46970564567) passed backend/frontend checks, Dependency-Check, secret scanning, Compose configuration, and the clean-volume startup, OIDC, ClamAV test-signature, and worker-to-Mailpit delivery checks. Trivy passed for every scanned image except Keycloak 26.8.2: it reports CVE-2026-119373, CVE-2026-119379, and CVE-2026-119586 in `sqlite-libs` 3.34.1-11.el9_8 (fixed version 3.34.1-12.el9_9), and CVE-2026-102554 in Guava 33.6.0-jre (Trivy lists 33.7.2-android as fixed). The latest stable upstream release is still 26.8.2; no exception has been approved.
+- CI run [46972909695](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46972909695) passed backend/frontend checks, Dependency-Check, secret scanning, Compose configuration, and the clean-volume startup, OIDC, ClamAV test-signature, and worker-to-Mailpit delivery checks. Trivy passed for every scanned image except Keycloak 26.8.2: it reports CVE-2026-119373, CVE-2026-119379, and CVE-2026-119586 in `sqlite-libs` 3.34.1-11.el9_8 (fixed version 3.34.1-12.el9_9), and CVE-2026-102554 in Guava 33.6.0-jre (Trivy lists 33.7.2-android as fixed). The latest stable upstream release is still 26.8.2; no exception has been approved.
 
 Open before Phase 0 sign-off:
 
@@ -267,7 +267,7 @@ Additional checks completed on 2026-12-02:
 - `ClamAvDocumentScannerTest` passes (3 tests): clean file framing, malware rejection, and fail-closed scanner outage.
 - Frontend production build passes; axe WCAG 2.1/2.2 AA checks pass for Offers, Onboarding, Employee Profile, Documents, and public Signing.
 - Keyboard smoke test passes for the Documents skip-to-content link.
-- CI run [46970564567](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46970564567) passed the clean-volume deployment, ClamAV test-signature detection, and outbox-worker-to-Mailpit SMTP delivery checks.
+- CI run [46972909695](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46972909695) passed the clean-volume deployment, ClamAV test-signature detection, and outbox-worker-to-Mailpit SMTP delivery checks.
 - The running ClamAV service detected the EICAR-compatible test signature locally.
 
 Open before Phase 1 sign-off:
