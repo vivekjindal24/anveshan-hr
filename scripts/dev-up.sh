@@ -30,7 +30,7 @@ fi
 
 if [ "$#" -eq 0 ]; then
   docker compose --profile security build app worker caddy clamav
-  docker compose --profile security up -d app worker caddy clamav
+  docker compose --profile security up -d --no-deps app worker caddy clamav
 else
   docker compose --profile security up -d --build "$@"
 fi
