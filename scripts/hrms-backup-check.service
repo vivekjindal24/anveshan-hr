@@ -1,0 +1,14 @@
+[Unit]
+Description=Verify HRMS offsite backup repository
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=hrms
+SupplementaryGroups=docker
+WorkingDirectory=/opt/hrms
+EnvironmentFile=/etc/hrms/backup-credentials
+UMask=0077
+TimeoutStartSec=2h
+ExecStart=/opt/hrms/scripts/backup-check.sh

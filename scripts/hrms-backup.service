@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypted HRMS database and document backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=hrms
+SupplementaryGroups=docker
+WorkingDirectory=/opt/hrms
+EnvironmentFile=/etc/hrms/backup-credentials
+UMask=0077
+TimeoutStartSec=45min
+ExecStart=/usr/bin/flock -n /run/lock/hrms-backup.lock /opt/hrms/scripts/backup.sh

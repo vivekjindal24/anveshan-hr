@@ -1,0 +1,11 @@
+[Unit]
+Description=Run weekly HRMS backup repository verification
+
+[Timer]
+OnCalendar=Sun *-*-* 02:00:00
+AccuracySec=1min
+Persistent=true
+Unit=hrms-backup-check.service
+
+[Install]
+WantedBy=timers.target

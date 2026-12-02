@@ -1,0 +1,11 @@
+[Unit]
+Description=Run HRMS encrypted backup every 15 minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/15:00
+AccuracySec=1s
+Persistent=true
+Unit=hrms-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,54 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Build output
+target/
+build/
+out/
+dist/
+*.class
+*.jar
+*.war
+
+# Frontend
+node_modules/
+frontend/node_modules/
+frontend/.vite/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local data and logs
+data/
+logs/
+*.log
+*.pid
+*.seed
+.backup-staging/
+
+# Test and runtime artifacts
+surefire-reports/
+failsafe-reports/
+*.h2.db
+*.trace.db
+*.mv.db
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+._*
+Thumbs.db
+
+# Local tooling
+.mvn/wrapper/maven-wrapper.jar

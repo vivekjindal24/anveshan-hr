@@ -1,0 +1,88 @@
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: hrms
+  profiles:
+    default: web
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+        connection:
+          provider_class: com.example.hrms.config.TenantAwareDatasourceConnectionProvider
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/hrms}
+    username: ${SPRING_DATASOURCE_USERNAME:hrms}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: 2
+      connection-timeout: 10000
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    clean-disabled: true
+  session:
+    timeout: 30m
+    jdbc:
+      initialize-schema: never
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enabled: false
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  public-url: ${APP_PUBLIC_URL:http://localhost}
+  tenancy:
+    allowed-tenant-ids: ${APP_ALLOWED_TENANT_IDS:DEFAULT}
+  seed:
+    enabled: ${APP_SEED_ENABLED:false}
+  storage:
+    path: ${APP_STORAGE_PATH:./data/files}
+    encryption-key: ${APP_STORAGE_KEY:}
+  antivirus:
+    host: ${APP_ANTIVIRUS_HOST:clamav}
+    port: ${APP_ANTIVIRUS_PORT:3310}
+    connect-timeout-ms: ${APP_ANTIVIRUS_CONNECT_TIMEOUT_MS:1000}
+    read-timeout-ms: ${APP_ANTIVIRUS_READ_TIMEOUT_MS:30000}
+    max-bytes: ${APP_ANTIVIRUS_MAX_BYTES:24000000}
+  ai:
+    enabled: ${APP_AI_ENABLED:true}
+    provider: LOCAL
+    endpoint: local://hrms-local-ai-provider
+  notifications:
+    log-only: ${APP_NOTIFICATIONS_LOG_ONLY:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

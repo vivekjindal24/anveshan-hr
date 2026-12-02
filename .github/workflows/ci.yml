@@ -1,0 +1,219 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Verify
+        run: ./mvnw -B verify
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: target/surefire-reports
+
+  backend-dependency-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Cache OWASP Dependency-Check database
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-${{ runner.os }}-${{ hashFiles('pom.xml') }}
+          restore-keys: dependency-check-${{ runner.os }}-
+      - name: Scan backend dependencies
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: ./mvnw -B org.owasp:dependency-check-maven:12.2.2:check -DfailBuildOnCVSS=7 -DnvdApiKey="$NVD_API_KEY"
+      - name: Upload dependency scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-dependency-scan
+          path: target/dependency-check-report.*
+          if-no-files-found: warn
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan repository for secrets
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          format: json
+          output: trivy-secret-results.json
+          exit-code: "1"
+      - name: Upload secret scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-secret-scan
+          path: trivy-secret-results.json
+          if-no-files-found: warn
+
+  container-scan:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: hrms:ci
+            name: hrms
+          - image: postgres:17-alpine
+            name: postgres
+          - image: quay.io/keycloak/keycloak:26.8
+            name: keycloak
+          - image: axllent/mailpit:v1.27
+            name: mailpit
+          - image: clamav/clamav:1.4
+            name: clamav
+          - image: restic/restic:0.18.1
+            name: restic
+          - image: caddy:2.8-alpine
+            name: caddy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare image
+        env:
+          IMAGE_REF: ${{ matrix.image }}
+        run: |
+          if [ "$IMAGE_REF" = "hrms:ci" ]; then
+            docker build --tag "$IMAGE_REF" .
+          else
+            docker pull "$IMAGE_REF"
+          fi
+      - name: Scan image
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        if: always()
+        with:
+          image-ref: ${{ matrix.image }}
+          format: json
+          output: trivy-${{ matrix.name }}-results.json
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+      - name: Upload container scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-vulnerability-scan-${{ matrix.name }}
+          path: trivy-${{ matrix.name }}-results.json
+          if-no-files-found: warn
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:a11y
+      - run: npm audit --audit-level=high
+
+  compose-config:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose config --quiet
+
+  compose-clean-volume:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Start from empty Docker volumes
+        run: ./scripts/dev-up.sh
+      - name: Verify clean deployment
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost/actuator/health >/dev/null; then
+              break
+            fi
+            sleep 5
+          done
+          curl -fsS http://localhost/actuator/health >/dev/null
+          curl -fsS "http://localhost:${KEYCLOAK_PORT:-8081}/realms/${KEYCLOAK_REALM:-hrms}/.well-known/openid-configuration" >/dev/null
+          status=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost/api/employees)
+          test "$status" = "401"
+      - name: Verify ClamAV detects the standard test signature
+        run: |
+          docker compose exec -T clamav sh -c '
+            set -eu
+            printf "%s" "X5O!P%@AP[4\\PZX54(P^)7CC)7}\$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!\$H+H*" > /tmp/eicar.com
+            if output=$(clamdscan -p 12:5 --wait --no-summary /tmp/eicar.com 2>&1); then
+              rm -f /tmp/eicar.com
+              echo "ClamAV did not identify the standard test signature." >&2
+              exit 1
+            else
+              status=$?
+              rm -f /tmp/eicar.com
+              test "$status" -eq 1
+              printf "%s" "$output" | grep -q "Eicar-Test-Signature FOUND"
+            fi
+          '
+      - name: Verify worker SMTP delivery through Mailpit
+        run: |
+          set -euo pipefail
+          set -a
+          . ./.env
+          set +a
+          recipient="hrms-ci-${GITHUB_RUN_ID}@example.test"
+          docker compose exec -T postgres psql \
+            --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" \
+            --command="INSERT INTO outbox_events (tenant_id, aggregate_type, aggregate_id, event_type, payload)
+              VALUES ('DEFAULT', 'CI_SMOKE', '${GITHUB_RUN_ID}', 'EMAIL',
+                jsonb_build_object('to', '${recipient}', 'subject', 'HRMS SMTP smoke test', 'body', 'Mailpit delivery verified'));"
+          for attempt in $(seq 1 60); do
+            if messages=$(curl -fsS http://localhost:8025/api/v1/messages); then
+              if printf '%s' "$messages" | jq -e --arg recipient "$recipient" \
+                  'any(.messages[]; .Subject == "HRMS SMTP smoke test" and any(.To[]; .Address == $recipient))' >/dev/null; then
+                exit 0
+              fi
+            fi
+            sleep 2
+          done
+          echo "Outbox worker did not deliver the SMTP smoke message to Mailpit." >&2
+          exit 1
+      - name: Remove clean-deployment stack
+        if: always()
+        run: docker compose --profile security down --volumes --remove-orphans

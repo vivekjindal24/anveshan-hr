@@ -1,0 +1,693 @@
+openapi: 3.0.3
+info:
+  title: HRMS API
+  version: 1.0.0
+  description: India-first, tenant-ready HRMS API. The application-generated OpenAPI is authoritative in CI.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+tags:
+  - name: Auth
+  - name: Employees
+  - name: Onboarding
+  - name: Documents
+  - name: Leave
+  - name: Attendance
+  - name: Payroll
+  - name: Offboarding
+  - name: Admin
+paths:
+  /auth/session:
+    get:
+      tags: [Auth]
+      summary: Current session
+      responses:
+        '200':
+          description: Current user, tenant, roles, permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      responses:
+        '204':
+          description: Session invalidated
+  /employees:
+    get:
+      tags: [Employees]
+      summary: List employees
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Employee page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeePage'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Employees]
+      summary: Create employee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /employees/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Employees]
+      summary: Get employee
+      responses:
+        '200':
+          description: Employee
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Employees]
+      summary: Update employee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /offers:
+    get:
+      tags: [Onboarding]
+      summary: List offers
+      responses:
+        '200':
+          description: Offers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+    post:
+      tags: [Onboarding]
+      summary: Create offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+  /offers/{id}/send:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Onboarding]
+      summary: Generate and email offer
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Queued
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /documents/{id}/download:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Documents]
+      summary: Download document
+      responses:
+        '302':
+          description: Redirect to signed URL
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /leave/requests:
+    post:
+      tags: [Leave]
+      summary: Apply for leave
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveRequestCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+  /leave/requests/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Leave]
+      summary: Approve leave
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+  /attendance/records:
+    get:
+      tags: [Attendance]
+      summary: List attendance
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Attendance page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendancePage'
+  /payroll/runs:
+    get:
+      tags: [Payroll]
+      summary: List payroll runs
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PayrollRun'
+    post:
+      tags: [Payroll]
+      summary: Create payroll draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollRunCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+  /payroll/runs/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Payroll]
+      summary: Approve payroll
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /offboarding/cases:
+    get:
+      tags: [Offboarding]
+      summary: List exit cases
+      responses:
+        '200':
+          description: Cases
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OffboardingCase'
+    post:
+      tags: [Offboarding]
+      summary: Initiate exit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OffboardingCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OffboardingCase'
+  /verify/{token}:
+    get:
+      tags: [Documents]
+      summary: Public document verification
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Minimal verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Validation error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Not authenticated
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Permission or scope denied
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found or cross-tenant
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: State, version, or idempotency conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        traceId:
+          type: string
+    Session:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            username:
+              type: string
+            displayName:
+              type: string
+        tenant:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        roles:
+          type: array
+          items:
+            type: string
+        permissions:
+          type: array
+          items:
+            type: string
+    Employee:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeCode:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        workEmail:
+          type: string
+          format: email
+        status:
+          type: string
+        dateOfJoining:
+          type: string
+          format: date
+        version:
+          type: integer
+    EmployeeCreate:
+      type: object
+      required: [employeeCode, firstName, dateOfJoining]
+      properties:
+        employeeCode:
+          type: string
+        firstName:
+          type: string
+        middleName:
+          type: string
+        lastName:
+          type: string
+        workEmail:
+          type: string
+          format: email
+        dateOfJoining:
+          type: string
+          format: date
+    EmployeeUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        workEmail:
+          type: string
+          format: email
+        version:
+          type: integer
+    EmployeePage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+    Offer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        candidateName:
+          type: string
+        offeredCtc:
+          type: number
+        currency:
+          type: string
+        joiningDate:
+          type: string
+          format: date
+    OfferCreate:
+      type: object
+      required: [candidateName, offeredCtc, joiningDate]
+      properties:
+        candidateName:
+          type: string
+        candidateEmail:
+          type: string
+          format: email
+        offeredCtc:
+          type: number
+        currency:
+          type: string
+          default: INR
+        joiningDate:
+          type: string
+          format: date
+        jobProfileId:
+          type: string
+          format: uuid
+    LeaveRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+        totalDays:
+          type: number
+        status:
+          type: string
+    LeaveRequestCreate:
+      type: object
+      required: [leaveTypeId, fromDate, toDate]
+      properties:
+        leaveTypeId:
+          type: string
+          format: uuid
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+        reason:
+          type: string
+    Attendance:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        attendanceDate:
+          type: string
+          format: date
+        status:
+          type: string
+        firstIn:
+          type: string
+          format: date-time
+        lastOut:
+          type: string
+          format: date-time
+    AttendancePage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attendance'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+    PayrollRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        month:
+          type: integer
+        year:
+          type: integer
+        status:
+          type: string
+        employeeCount:
+          type: integer
+        totalGross:
+          type: number
+        totalNet:
+          type: number
+    PayrollRunCreate:
+      type: object
+      required: [month, year]
+      properties:
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        year:
+          type: integer
+        legalEntityId:
+          type: string
+          format: uuid
+        name:
+          type: string
+    OffboardingCase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        status:
+          type: string
+        lastWorkingDate:
+          type: string
+          format: date
+    OffboardingCreate:
+      type: object
+      required: [employeeId, type, lastWorkingDate]
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        resignationDate:
+          type: string
+          format: date
+        lastWorkingDate:
+          type: string
+          format: date
+        reason:
+          type: string
+    Verification:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        documentType:
+          type: string
+        issuedOn:
+          type: string
+          format: date
+        issuer:
+          type: string
