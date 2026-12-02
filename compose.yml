@@ -2,7 +2,7 @@ name: hrms
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine3.24
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -20,7 +20,7 @@ services:
     restart: unless-stopped
 
   keycloak-db:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine3.24
     environment:
       POSTGRES_DB: ${KEYCLOAK_DB}
       POSTGRES_USER: ${KEYCLOAK_DB_USER}
@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8
+    image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
@@ -64,7 +64,7 @@ services:
     restart: unless-stopped
 
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.34.1
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
@@ -74,7 +74,7 @@ services:
     restart: unless-stopped
 
   clamav:
-    image: clamav/clamav:1.4
+    image: clamav/clamav:1.5
     platform: linux/amd64
     profiles: ["security"]
     restart: unless-stopped
@@ -140,7 +140,7 @@ services:
     restart: unless-stopped
 
   backup:
-    image: restic/restic:0.18.1
+    image: restic/restic:0.20.0
     profiles: ["backup"]
     entrypoint: ["restic"]
     environment:
@@ -160,7 +160,7 @@ services:
       - ./docs:/config/docs:ro
 
   caddy:
-    image: caddy:2.8-alpine
+    image: caddy:2.11-alpine
     ports:
       - "80:80"
       - "443:443"
