@@ -42,7 +42,7 @@ Networks:
 - `edge`: Caddy and required public services.
 - `internal`: app, worker, postgres, keycloak, mail, backup, monitoring.
 - Only Caddy and mail ports are published.
-- `scripts/dev-up.sh` enables the Compose `security` profile for ClamAV; production document generation requires a reachable scanner.
+- `scripts/dev-up.sh` enables the Compose `security` profile for ClamAV and rebuilds app, worker, Caddy, and ClamAV without restarting the bootstrapped databases; production document generation requires a reachable scanner.
 - Alpine-based services are built from upstream images through derived Dockerfiles under `docker/*-patched`, which apply current repository security updates. The Postgres image also rebuilds `gosu` from pinned upstream source with a patched Go toolchain; Caddy is rebuilt from its pinned release with patched `golang.org/x/net`. Before a release, refresh packages and rebuild images with `docker compose --profile security --profile backup build --pull --no-cache postgres keycloak-db mailpit clamav backup caddy`.
 
 ## 3. Hardening
