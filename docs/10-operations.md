@@ -43,6 +43,7 @@ Networks:
 - `internal`: app, worker, postgres, keycloak, mail, backup, monitoring.
 - Only Caddy and mail ports are published.
 - `scripts/dev-up.sh` enables the Compose `security` profile for ClamAV; production document generation requires a reachable scanner.
+- Alpine-based services are built from upstream images through `docker/alpine-patched/Dockerfile`, which applies current repository security updates. Before a release, refresh those packages with `docker compose --profile security --profile backup build --pull --no-cache postgres keycloak-db mailpit clamav backup caddy`.
 
 ## 3. Hardening
 

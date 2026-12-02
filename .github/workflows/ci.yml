@@ -89,17 +89,22 @@ jobs:
         include:
           - image: hrms:ci
             name: hrms
-          - image: postgres:17.12-alpine3.24
+          - image: hrms-local/postgres:17.12-alpine3.24
+            baseImage: postgres:17.12-alpine3.24
             name: postgres
           - image: quay.io/keycloak/keycloak:26.8.2
             name: keycloak
-          - image: axllent/mailpit:v1.34.1
+          - image: hrms-local/mailpit:v1.34.1
+            baseImage: axllent/mailpit:v1.34.1
             name: mailpit
-          - image: clamav/clamav:1.5
+          - image: hrms-local/clamav:1.5
+            baseImage: clamav/clamav:1.5
             name: clamav
-          - image: restic/restic:0.20.0
+          - image: hrms-local/restic:0.20.0
+            baseImage: restic/restic:0.20.0
             name: restic
-          - image: caddy:2.11-alpine
+          - image: hrms-local/caddy:2.11.9-alpine
+            baseImage: caddy:2.11.9-alpine
             name: caddy
     steps:
       - name: Configure Git for the repository object format
@@ -108,9 +113,12 @@ jobs:
       - name: Prepare image
         env:
           IMAGE_REF: ${{ matrix.image }}
+          BASE_IMAGE: ${{ matrix.baseImage }}
         run: |
           if [ "$IMAGE_REF" = "hrms:ci" ]; then
             docker build --tag "$IMAGE_REF" .
+          elif [ -n "$BASE_IMAGE" ]; then
+            docker build --build-arg "BASE_IMAGE=$BASE_IMAGE" --tag "$IMAGE_REF" docker/alpine-patched
           else
             docker pull "$IMAGE_REF"
           fi

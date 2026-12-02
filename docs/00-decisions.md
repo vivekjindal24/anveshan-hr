@@ -12,7 +12,7 @@ Date: 2026-11-24
 | D-003 | One legal entity initially | Startup structure; avoid premature multi-entity complexity | Schema supports multiple legal entities; UI starts with one |
 | D-004 | 100k employee records, 5k concurrent sessions | Lakh-scale target | Batch payroll, indexes, partitioning plan, load tests |
 | D-005 | Single self-hosted server first | No purchases; fastest secure v1 | Docker Compose, encrypted volumes, backups, later HA |
-| D-006 | Java 21 target, current Spring Boot 3.x | Secure, supported runtime | Incremental migration; no feature changes during upgrade |
+| D-006 | Java 21 target, current Spring Boot 4.x | Secure, supported runtime | Keep framework upgrades separate from feature changes |
 | D-007 | PostgreSQL 17 + Flyway | Reliable relational core, migrations, RLS | Remove H2 from runtime; Testcontainers for tests |
 | D-008 | Keycloak + Spring BFF | Avoid building identity; no browser tokens | OIDC, MFA, session cookie, CSRF, step-up auth |
 | D-009 | In-house India payroll | Full control, no vendor dependency | CA validation, golden tests, parallel payroll runs |

@@ -13,7 +13,7 @@ Duration: 2 weeks
 
 1. Git/repo hygiene: `.gitignore`, `.gitattributes`, remove AppleDouble, H2 files, generated artifacts.
 2. Create docs and freeze contracts.
-3. Upgrade Java 21/Spring Boot 3.x; Jakarta migration; remove H2 runtime; PostgreSQL/Flyway/Testcontainers.
+3. Upgrade Java 21/Spring Boot 4.x; preserve Jakarta contracts; remove H2 runtime; PostgreSQL/Flyway/Testcontainers.
 4. Add Keycloak/BFF authentication; remove custom JWT and default credentials.
 5. Add tenant/RLS/audit/permission foundation.
 6. Replace sensitive generic CRUD with typed services and explicit permissions.
