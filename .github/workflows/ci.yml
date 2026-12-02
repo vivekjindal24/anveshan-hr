@@ -91,6 +91,8 @@ jobs:
             name: hrms
           - image: hrms-local/postgres:17.12-alpine3.24
             baseImage: postgres:17.12-alpine3.24
+            builderImage: golang:1.27.3-alpine
+            buildContext: docker/postgres-patched
             name: postgres
           - image: quay.io/keycloak/keycloak:26.8.2
             name: keycloak
@@ -105,6 +107,8 @@ jobs:
             name: restic
           - image: hrms-local/caddy:2.11.9-alpine
             baseImage: caddy:2.11.9-alpine
+            builderImage: caddy:2.11.9-builder
+            buildContext: docker/caddy-patched
             name: caddy
     steps:
       - name: Configure Git for the repository object format
@@ -114,11 +118,17 @@ jobs:
         env:
           IMAGE_REF: ${{ matrix.image }}
           BASE_IMAGE: ${{ matrix.baseImage }}
+          BUILDER_IMAGE: ${{ matrix.builderImage }}
+          BUILD_CONTEXT: ${{ matrix.buildContext }}
         run: |
           if [ "$IMAGE_REF" = "hrms:ci" ]; then
             docker build --tag "$IMAGE_REF" .
           elif [ -n "$BASE_IMAGE" ]; then
-            docker build --build-arg "BASE_IMAGE=$BASE_IMAGE" --tag "$IMAGE_REF" docker/alpine-patched
+            build_args=(--build-arg "BASE_IMAGE=$BASE_IMAGE")
+            if [ -n "$BUILDER_IMAGE" ]; then
+              build_args+=(--build-arg "BUILDER_IMAGE=$BUILDER_IMAGE")
+            fi
+            docker build "${build_args[@]}" --tag "$IMAGE_REF" "${BUILD_CONTEXT:-docker/alpine-patched}"
           else
             docker pull "$IMAGE_REF"
           fi
@@ -237,6 +247,11 @@ jobs:
           done
           echo "Outbox worker did not deliver the SMTP smoke message to Mailpit." >&2
           exit 1
+      - name: Diagnose clean-deployment failure
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --tail=200 app worker caddy postgres keycloak keycloak-db
       - name: Remove clean-deployment stack
         if: always()
         run: docker compose --profile security down --volumes --remove-orphans
