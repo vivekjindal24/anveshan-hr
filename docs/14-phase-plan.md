@@ -222,7 +222,7 @@ Every task:
 
 ## Phase 0 Gate Evidence
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 Previously verified locally (recorded 2026-11-26):
 
@@ -239,11 +239,11 @@ Additional checks completed on 2026-12-02:
 - The Keycloak MFA bootstrap runs idempotently and binds the custom browser flow. Temporary ordinary and privileged users were tested without TOTP; ordinary login succeeded and privileged login required enrollment. After enrollment, both users were prompted for OTP and completed login without a second OTP prompt. Test users were removed.
 - `./mvnw -B verify` passed all 19 tests with Docker-backed integration tests. Frontend typecheck, production build, all six automated accessibility checks, and `npm audit --audit-level=high` passed.
 - An isolated clean-volume Compose stack built and started; app health and API authentication were checked in one run. A complete smoke test including scanner and email delivery did not finish: a later attempt was interrupted and running both stacks exhausted the local Docker VM's resources. The isolated test containers and volumes were removed without removing the existing stack's volumes.
-- CI run [46972909695](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46972909695) passed backend/frontend checks, Dependency-Check, secret scanning, Compose configuration, and the clean-volume startup, OIDC, ClamAV test-signature, and worker-to-Mailpit delivery checks. Trivy passed for every scanned image except Keycloak 26.8.2: it reports CVE-2026-119373, CVE-2026-119379, and CVE-2026-119586 in `sqlite-libs` 3.34.1-11.el9_8 (fixed version 3.34.1-12.el9_9), and CVE-2026-102554 in Guava 33.6.0-jre (Trivy lists 33.7.2-android as fixed). The latest stable upstream release is still 26.8.2; no exception has been approved.
+- CI run [46973887127](https://github.com/vivekjindal24/anveshan-hr/actions/runs/46973887127) passed backend/frontend checks, Dependency-Check, secret scanning, Compose configuration, and the clean-volume startup, OIDC, ClamAV test-signature, and worker-to-Mailpit delivery checks. Trivy passed for every scanned image except Keycloak 26.8.2: it reports CVE-2026-119373, CVE-2026-119379, and CVE-2026-119586 in `sqlite-libs` 3.34.1-11.el9_8 (fixed version 3.34.1-12.el9_9), and CVE-2026-102554 in Guava 33.6.0-jre (Trivy lists 33.7.2-android; Keycloak's issue lists 33.7.2-jre). Keycloak's latest stable release remains 26.8.2.
 
 Open before Phase 0 sign-off:
 
-- The Keycloak 26.8.2 Trivy scan still fails on the findings listed above. Obtain an upstream-fixed image or an explicitly approved, documented risk exception before sign-off; do not suppress the findings without approval.
+- The Keycloak 26.8.2 Trivy scan still fails on the findings listed above. Keycloak maintainers say official images are rebuilt when base-package fixes become available ([issue 55644](https://github.com/keycloak/keycloak/issues/55644)); the current image still contains the vulnerable SQLite package. The Guava issue is labeled `status/not-vulnerable` upstream ([issue 54855](https://github.com/keycloak/keycloak/issues/54855)), with the maintainer noting exposure would require an extension to deserialize the affected Guava structures. No project risk exception has been approved. Use an upstream-fixed image or obtain explicit approval for a narrowly scoped, documented exception before sign-off; do not suppress findings without approval.
 - Interim Restic automation is implemented: scripts stage custom-format dumps of both databases, include document storage and non-secret deployment configuration, and systemd timers schedule backups and repository checks. It is not production-verified: offsite credentials/repository are provisioned out of band, no scheduled backup or isolated restore has been run, and Restic snapshots do not provide the target pgBackRest/WAL point-in-time recovery. The backup restore drill gate remains open.
 
 
